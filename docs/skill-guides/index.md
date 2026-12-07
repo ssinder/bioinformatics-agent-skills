@@ -1,80 +1,91 @@
 ---
 layout: default
-title: 工作流指南
+title: Skill Guides
 ---
 
-# 工作流指南 / Skill Guides
+# Skill Guides
 
-每个技能都是独立可用的。但真实的科研流程往往需要**两三个技能串联**，
-而一次性装下全部 17 个技能反而会拖慢触发准确率——宿主需要为每个技能
-保留一段描述，多了以后必然超预算，被丢弃的那些技能就再也匹配不上了。
+Every skill works on its own. Real research workflows, however, often need **two or three
+skills chained together**, and installing every skill at once drags down trigger accuracy:
+the host has to keep a description for every skill, so once the total outgrows its budget
+the descriptions it drops leave those skills unmatched for good.
 
-本页面给出**按研究场景的推荐组合**。每个组合控制在 2–3 个技能。
+This page gives **recommended combinations per research scenario**. Each combination keeps
+to two or three skills.
 
-## 怎么用这些组合
+## How to use these combinations
 
-1. 只安装你当前项目需要的技能
-2. 组合内的技能可以按顺序串联，也可以按需单独调用
-3. 换研究主题时再换组合，不必长期挂着全部技能
+1. Install only the skills your current project needs
+2. The skills inside a combination can be chained in order, or called on their own as needed
+3. Swap the combination when the research topic changes — there is no need to keep
+   everything installed
 
 ```bash
-# 例：只装转录组基础流程的三个技能
+# Example: install only the three skills of a basic transcriptome workflow
 npx skills add ssinder/bioinformatics-agent-skills \
   --skill ena-download --skill bulk-rnaseq --skill scientific-figures
 ```
 
 ---
 
-## 组合一览
+## Combination overview
 
-| 场景 | 技能组合 | 说明 |
+| Scenario | Skill combination | Notes |
 |---|---|---|
-| [从原始数据到差异表达](#1-从原始数据到差异表达) | `ena-download` → `bulk-rnaseq` → `scientific-figures` | 最常见的 bulk RNA-seq 全流程 |
-| [单细胞图谱构建](#2-单细胞图谱构建) | `single-cell-rnaseq` → `scientific-figures` | 质控、聚类、注释与出图 |
-| [蛋白结构解析与相互作用](#3-蛋白结构解析与相互作用) | `protein-structure` → `protein-interactions` → `pymol-structure-visualization` | 从 PDB 到相互作用网络与可视化 |
-| [对接与构象分析](#4-对接与构象分析) | `protein-docking-hdock` → `molecular-dynamics` | 远程对接 + 本地动力学验证 |
-| [多肽设计与筛选](#5-多肽设计与筛选) | `peptide-design` → `ml-peptide-generation` | 性质计算 → 机器学习生成 |
-| [文献调研闭环](#6-文献调研闭环) | `literature-search` → `paper-fulltext-extract` | 检索去重 → 全文抽取 |
-| [化合物与物种信息查询](#7-化合物与物种信息查询) | `bio-database-fetch` | 单技能即可 |
+| [From raw data to differential expression](#1-from-raw-data-to-differential-expression) (差异表达分析) | `ena-download` → `bulk-rnaseq` → `scientific-figures` | The most common bulk RNA-seq end-to-end workflow |
+| [Building a single-cell atlas](#2-building-a-single-cell-atlas) (单细胞图谱构建) | `single-cell-rnaseq` → `scientific-figures` | QC, clustering, annotation and figures |
+| [Protein structure parsing and interactions](#3-protein-structure-parsing-and-interactions) (蛋白结构解析与相互作用) | `protein-structure` → `protein-interactions` → `pymol-structure-visualization` | From PDB to interaction networks and visualization |
+| [Docking and conformational analysis](#4-docking-and-conformational-analysis) (对接与构象分析) | `protein-docking-hdock` → `molecular-dynamics` | Remote docking plus local dynamics validation |
+| [Peptide design and screening](#5-peptide-design-and-screening) (多肽设计与筛选) | `peptide-design` → `ml-peptide-generation` | Property calculation → machine-learning generation |
+| [Literature research loop](#6-literature-research-loop) (文献调研闭环) | `literature-search` → `paper-fulltext-extract` | Search and deduplicate → full-text extraction |
+| [Compound and species lookups](#7-compound-and-species-lookups) (化合物与物种信息查询) | `bio-database-fetch` | A single skill is enough |
+
+Each row keeps its original Chinese scenario name so Chinese-speaking users can still find
+the workflow by searching for it.
 
 ---
 
-## 1. 从原始数据到差异表达
+## 1. From raw data to differential expression
 
-**场景**：拿到一个 BioProject 号，想复现或重新分析它的表达差异。
+**Scenario**: you have a BioProject accession and want to reproduce or reanalyse its
+expression differences.
 
 ```bash
 npx skills add ssinder/bioinformatics-agent-skills \
   --skill ena-download --skill bulk-rnaseq --skill scientific-figures
 ```
 
-**串联方式**：
+**Chaining**:
 
-1. `ena-download` 按 SRA/ERR/DRR 号取 FASTQ，同时导出 run 级元数据
-2. `bulk-rnaseq` 做质控 → 定量 → 差异表达 → 富集分析
-3. `scientific-figures` 出火山图、MA 图与富集图
+1. `ena-download` pulls FASTQ files by SRA/ERR/DRR accession and exports run-level
+   metadata at the same time
+2. `bulk-rnaseq` runs QC → quantification → differential expression → enrichment analysis
+3. `scientific-figures` renders the volcano plot, the MA plot and the enrichment plots
 
-**关键检查点**：`bulk-rnaseq` 的 Validation 章节要求比对 `padj` 是否全为
-`NA`——这几乎总是 `design` 公式写错导致的，不是数据问题。
+**Key checkpoint**: the Validation section of `bulk-rnaseq` requires checking whether
+`padj` is entirely `NA` — that is almost always a wrong `design` formula rather than a
+problem with the data.
 
-## 2. 单细胞图谱构建
+## 2. Building a single-cell atlas
 
-**场景**：拿到 10x 的矩阵，要做质控、聚类和细胞类型注释。
+**Scenario**: you have a 10x matrix and need QC, clustering and cell type annotation.
 
 ```bash
 npx skills add ssinder/bioinformatics-agent-skills \
   --skill single-cell-rnaseq --skill scientific-figures
 ```
 
-**注意**：`single-cell-rnaseq` 自带 `--backend numpy` 的纯 Python 降级
-实现，没有 scanpy 也能产出结果。装了 scanpy 时可用 `--backend scanpy`
-走官方实现，两者结果应大体一致。
+**Note**: `single-cell-rnaseq` ships a pure-Python fallback behind `--backend numpy`, so it
+still produces results without scanpy. With scanpy installed, `--backend scanpy` runs the
+official implementation; the two should agree closely.
 
-**关键检查点**：质控过滤率通常在 5%–30%，超过 50% 说明阈值过严。
+**Key checkpoint**: the QC filter rate usually falls between 5% and 30% — above 50% means
+the threshold is too strict.
 
-## 3. 蛋白结构解析与相互作用
+## 3. Protein structure parsing and interactions
 
-**场景**：解析一个复合物结构，找出结合界面的关键残基。
+**Scenario**: parse a complex structure and identify the key residues at the binding
+interface.
 
 ```bash
 npx skills add ssinder/bioinformatics-agent-skills \
@@ -82,73 +93,86 @@ npx skills add ssinder/bioinformatics-agent-skills \
   --skill pymol-structure-visualization
 ```
 
-**串联方式**：
+**Chaining**:
 
-1. `protein-structure` 解析 PDB、指派二级结构、算 Rg 与形状参数
-2. `protein-interactions` 从 PLIP XML 提取残基级相互作用，排序热点残基
-3. `pymol-structure-visualization` 计算链间接触几何，输出 PyMOL 脚本
+1. `protein-structure` parses the PDB, assigns secondary structure and computes Rg and the
+   shape descriptors
+2. `protein-interactions` extracts residue-level interactions from PLIP XML and ranks the
+   hotspot residues
+3. `pymol-structure-visualization` computes the inter-chain contact geometry and emits
+   PyMOL scripts
 
-**关键检查点**：`pymol-structure-visualization` 的输出包含每类相互作用的
-残基对清单，用于人工复核自动分类是否合理。
+**Key checkpoint**: the output of `pymol-structure-visualization` contains a per-interaction-type
+list of residue pairs — that list is what you review by hand to confirm the automatic
+classification is sensible.
 
-## 4. 对接与构象分析
+## 4. Docking and conformational analysis
 
-**场景**：预测两个蛋白的复合物结构，并检查构象是否稳定。
+**Scenario**: predict the complex structure of two proteins and check whether the pose is
+stable.
 
 ```bash
 npx skills add ssinder/bioinformatics-agent-skills \
   --skill protein-docking-hdock --skill molecular-dynamics
 ```
 
-`protein-docking-hdock` 把作业提交到 HDOCK 服务器并记录到 CSV，
-可稍后取回结果；`molecular-dynamics` 在本地做轨迹的 RMSD/RMSF/PCA 分析。
+`protein-docking-hdock` submits the job to the HDOCK server and records it in a CSV, so
+the result can be collected later; `molecular-dynamics` runs RMSD/RMSF/PCA analysis on the
+trajectory locally.
 
-**关键检查点**：HDOCK 的 Docking Score 越低越好，但单个分数不能说明
-构象可靠——需要用动力学分析补充判断。
+**Key checkpoint**: the lower the HDOCK Docking Score, the better — but a single score
+cannot show that a pose is reliable; the dynamics analysis has to back that judgement up.
 
-## 5. 多肽设计与筛选
+## 5. Peptide design and screening
 
-**场景**：为某个靶点设计候选多肽并排序。
+**Scenario**: design candidate peptides for a target and rank them.
 
 ```bash
 npx skills add ssinder/bioinformatics-agent-skills \
   --skill peptide-design --skill ml-peptide-generation
 ```
 
-`peptide-design` 计算理化性质、按 GO 术语与序列特征判别抗菌性、用 MMseqs2
-聚类去冗余；`ml-peptide-generation` 用 PepMLM 生成候选并按伪困惑度排序。
+`peptide-design` computes physicochemical properties, classifies antimicrobial activity
+from GO terms and sequence features, and clusters with MMseqs2 to remove redundancy;
+`ml-peptide-generation` generates candidates with PepMLM and ranks them by pseudo-perplexity.
 
-**关键检查点**：生成时固定随机种子，否则两次运行结果不可复现。
+**Key checkpoint**: fix the random seed during generation — otherwise two runs are not
+reproducible.
 
-## 6. 文献调研闭环
+## 6. Literature research loop
 
-**场景**：为某个课题做系统性的文献检索并精读全文。
+**Scenario**: run a systematic literature search for a topic and read the full texts.
 
 ```bash
 npx skills add ssinder/bioinformatics-agent-skills \
   --skill literature-search --skill paper-fulltext-extract
 ```
 
-`literature-search` 跨 PubMed / OpenAlex / Semantic Scholar 检索去重；
-`paper-fulltext-extract` 把 PDF 转成结构化全文并建语料索引。
+`literature-search` searches across PubMed / OpenAlex / Semantic Scholar and deduplicates
+the hits; `paper-fulltext-extract` converts PDFs into structured full text and builds a
+corpus index.
 
-**注意**：`paper-fulltext-extract` 需要一个本地 GROBID 服务，
-请先阅读该技能的 [Quick Start](https://github.com/ssinder/bioinformatics-agent-skills/blob/main/skills/paper-fulltext-extract/SKILL.md)。
+**Note**: `paper-fulltext-extract` needs a local GROBID service — read the skill's
+[Quick Start](https://github.com/ssinder/bioinformatics-agent-skills/blob/main/skills/paper-fulltext-extract/SKILL.md)
+first.
 
-## 7. 化合物与物种信息查询
+## 7. Compound and species lookups
 
 ```bash
 npx skills add ssinder/bioinformatics-agent-skills --skill bio-database-fetch
 ```
 
-按 PubChem CID 查理化性质与 CAS 号，按 NCBI Taxonomy ID 查物种谱系。
+Look up physicochemical properties and CAS numbers by PubChem CID, and species lineages by
+NCBI Taxonomy ID.
 
-**注意**：NCBI 接口需要项目方注册的 tool/email 身份，脚本已内置；
-个人 API key 是可选的，仅用于把速率上限从 3 req/s 提到 10 req/s。
+**Note**: the NCBI interface needs the tool/email identity registered by the project owner,
+which is already built into the scripts; a personal API key is optional and only lifts the
+rate limit from 3 req/s to 10 req/s.
 
 ---
 
-## 不确定装哪些？
+## Not sure which skills to install?
 
-从 [完整技能清单](https://ssinder.github.io/bioinformatics-agent-skills/skills/)
-逐个查看，每个技能的说明里都写了适用与不适用场景。
+Go through the [full skill list](https://ssinder.github.io/bioinformatics-agent-skills/skills/)
+one by one — every skill's description states the scenarios it fits as well as the ones it
+does not.
