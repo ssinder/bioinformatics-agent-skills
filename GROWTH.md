@@ -68,7 +68,7 @@ Its [CONTRIBUTING.md](https://github.com/GoekeLab/awesome-genomic-skills/blob/ma
 Suggested entry — **describes `main` only** (adapt before submitting; the maintainers edit these):
 
 ```markdown
-- [BioinfoAgent Skills](https://github.com/ssinder/bioinformatics-agent-skills) - Agent Skills for computational biology (RNA-seq, single-cell, protein structure, MD, docking, peptide design, literature mining, publication figures). Pure-Python cores that degrade gracefully without the scientific stack, with built-in statistics cross-checked against Bioconductor DESeq2 and scanpy in CI.
+- [BioinfoAgent Skills](https://github.com/ssinder/bioinformatics-agent-skills) - Agent Skills for computational biology (RNA-seq, single-cell, spatial transcriptomics, variant analysis, metagenomics, phylogenetics, protein structure, MD, docking, peptide design, literature mining, publication figures). Pure-Python cores that degrade gracefully without the scientific stack, with built-in statistics cross-checked against Bioconductor DESeq2 and scanpy in CI.
 ```
 
 > **Do not submit an entry that mentions any skill not yet validated.** An awesome-list entry
@@ -93,8 +93,8 @@ currently has to install Python dependencies before seeing any value. The intend
 `examples/quickstart/` path: one command, standard library only, real output, verified against
 committed expected results.
 
-**Status: pending verification — see §7.** Do not describe this as working until the acceptance
-run in §7 has actually been executed.
+**Status: verified — see §7.** It runs on the standard library alone, exits 0 on a fresh run,
+on a second run into a different directory, and with the scientific stack blocked.
 
 ### 3.3 Publish the Skill Lift numbers
 
@@ -165,17 +165,18 @@ and its output read.
 
 | Item | Claim it would support | Status |
 |---|---|---|
-| `examples/quickstart/` | §3.2 — a five-minute, stdlib-only first run | **Pending.** Not yet run end to end, not yet confirmed to pass twice, not yet confirmed with the scientific stack blocked. |
+| `examples/quickstart/` | §3.2 — a five-minute, stdlib-only first run | **Verified.** A fresh run, a second run into a different directory, and a run with numpy/pandas/scipy/matplotlib/seaborn blocked all exit 0 with 12 checks passing; `ruff` clean. |
 | `scripts/eval_skill_lift.py` + `docs/skill-lift.md` | §3.3 — the Skill Lift harness exists | **Verified as an instrument; no measurement exists.** 38 tests pass; `ruff` clean; `--dry-run` exits 0 with zero network calls and reports 20 skills / 108 cases; `ci_docs_check.py` passes; the site nav entry and the `.eval_cache/` ignore rule were added. It has never been run against a model, so this repository still has **no Skill Lift number to cite**. |
 | `skills/spatial-transcriptomics` | the skill catalogue, the awesome-list entry, the README | **Verified.** `validate_skills.py --skill spatial-transcriptomics --strict` → 0 errors, 0 warnings; 25 tests pass; `ruff` clean; `--help` exits 0; description cost 296 characters. |
 | `skills/metagenomics-taxonomy` | the skill catalogue, the awesome-list entry, the README | **Verified.** `--strict` → 0 errors, 0 warnings; 83 tests pass; `ruff` clean; `--help` exits 0; description cost 215 characters. |
 | `skills/variant-analysis` | the skill catalogue, the awesome-list entry, the README | **Verified.** `--strict` → 0 errors, 0 warnings; 58 tests pass; `ruff` clean; `--help` exits 0; description cost 208 characters. |
-| `skills/phylogenetics` | the skill catalogue, the awesome-list entry, the README | **Pending.** `SKILL.md` has not landed yet, so the skill cannot be validated at all. |
+| `skills/phylogenetics` | the skill catalogue, the awesome-list entry, the README | **Verified after a defect fix.** `--strict` → 0 errors, 0 warnings; 60 tests pass, 1 skipped (Biopython not installed); `ruff` clean; `--help` exits 0. Its midpoint rooting originally left a parent-pointer cycle (`remove_child` did not clear `child.parent`), which made one test spin until the process was SIGKILLed; fixed, and the walk-up traversals now raise a clear error instead of exhausting memory. |
 | The `bootstrap_cli` monkey-patch shims in the three new skills | shared-layer hygiene | **Verified.** Removed; a grep for `core_bootstrap_cli` / `cli_module` / `_ORIGINAL_CLI_PARSER` / `_install_business_args` / `_restore_cli_parser` across `skills/**/*.py` returns no matches. |
 | Description-budget gate (`test_budget_headroom`) | whether every skill can be installed at once without the host dropping descriptions | **Currently failing — awaiting a decision.** Measured total is 7497 > 7000 with the three finished skills on disk. `variant-analysis` alone gives 6986 (passes, 14 characters of headroom); two skills give 7201; four give roughly 7784. |
-| Repo-wide `ruff check skills packages scripts tests` | the CI lint gate | **Currently failing, in-flight only.** 165 findings at the last measurement: 154 in `skills/phylogenetics/` and 11 in `tests/test_phylogenetics.py`. Nothing else in the repository is flagged — every file the lead touched on this branch, and all three finished skills, are clean. This number moves as the remaining workers land; re-measure before quoting it. |
-| Full test suite | the CI test gate | **Red for two separate reasons, only one of which integration fixes.** (a) In-flight: `tests/test_ci_check_evals.py` fails 9 times because `skills/phylogenetics/evals/evals.json` does not exist yet — integration clears this. (b) **Structural:** `tests/test_ci_harness_check.py::test_budget_headroom` fails at 7497 > 7000 with only the three finished skills on disk. This one **survives integration** and only clears once the description-budget decision is applied (compress the existing descriptions, or raise the 7000 soft limit). |
+| Repo-wide `ruff check skills packages scripts tests` | the CI lint gate | **Verified.** The exact CI command exits 0 with no findings. |
+| Full test suite | the CI test gate | **One failure remains, and it is the pending decision.** `tests/test_ci_harness_check.py::test_budget_headroom` fails at 7743 > 7000. Everything else passes, including `test_packaging` (which needs the `build` module). This failure only clears once the description-budget decision is applied. |
 | `Dockerfile` + `.github/workflows/docker.yml` | a reproducible container environment | **Unverified locally.** No Docker daemon was available on the build machine, so the image was never built here; the workflow was reviewed statically only. |
+| The validator's description-budget gate | whether the budget is enforced at all | **Verified.** It was dead code on `main`: `_collect_listing_cost` passed an already-parsed dict to `yaml.safe_load`, which always raised and was swallowed, so the total was always 0 and the gate returned early. Fixed, with a regression test that recomputes the cost independently. The gate now reports 7743. |
 | Docs translated to English | English-first documentation | **Verified at the 17-skill snapshot** for `build_docs_index.py --check`, `ci_docs_check.py` and `ruff`. `ci_consistency_check.py` was green **only at that snapshot**: it is red while skills are in flight (README badge count, skill listing and REGISTRY lag the disk) and must be re-run after integration before this row can be called verified. |
 | Tests no longer hardcode the skill count | adding a skill stops breaking unrelated tests | **Compile-verified only.** The three affected test modules compile; the full suite is currently red for in-flight reasons and has not been run on the final state. |
 | Contributor scaffold path repaired (`bootstrap_cli` exported, accepts `parser=`) | a new contributor can scaffold a skill that actually runs | **Verified.** `tests/test_scaffold_contract.py` passes (5 tests), and a scaffolded entry script was run end to end: `--help` exits 0 and shows `--input` / `--output` alongside the shared options. |
