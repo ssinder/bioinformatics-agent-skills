@@ -40,7 +40,11 @@ python scripts/validate_skills.py --skill <name> --strict
 - 共享能力一律从 `bioagent_core` 导入,不要重复实现路径解析、日志、HTTP 重试
 - 禁止硬编码绝对路径;输入输出路径来自 `argparse`
 - 禁止裸 `print()`,用 `get_logger("bioagent.<skill>")`
-- 入口统一用 `bootstrap_cli(description, skill_name, main)`
+- 入口统一用 `bootstrap_cli(description, skill_name, main, parser=_build_parser())`
+  - 业务参数（`--input` / `--output` 等）**必须**自己用 `cli_parser()` 建解析器、`add_argument()` 加参数后传入
+  - 不传 `parser` 的 `bootstrap_cli` 只会创建带公共参数的解析器，无法携带业务参数
+  - 既有 17 个技能**无一**使用 `bootstrap_cli`，实际存在两种写法：10 个用 `cli_parser()` + `run_cli(main, parser=...)`；另外 7 个（`alphafold-db`、`bio-database-fetch`、`bioproject-search`、`ena-download`、`ml-peptide-generation`、`protein-docking-hdock`、`protein-docking-lightdock`）直接用 `argparse.ArgumentParser` + 自己的 `main(argv)`
+  - 三种写法都接受，**不要**为了统一入口而改动既有技能
 - 重量级依赖(scanpy/OpenMM/MDAnalysis 等)必须优雅降级,核心算法内置纯 Python 实现
 - 每个脚本都要能被 `--help` 正常响应,且不依赖真实数据
 

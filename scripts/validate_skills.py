@@ -31,6 +31,7 @@ import re
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Optional
 
 try:
     import yaml
@@ -542,7 +543,9 @@ def validate_skill(skill_dir: Path) -> Result:
     return result
 
 
-def _collect_listing_cost(results: list[Result]) -> tuple[int, list[tuple[str, int]]]:
+def _collect_listing_cost(
+    results: list[Result], skills_dir: Optional[Path] = None
+) -> tuple[int, list[tuple[str, int]]]:
     """统计所有技能的 name + description 总字符数。
 
     这是技能列表在每次会话启动时的常驻成本。超出宿主的共享预算后，
@@ -550,13 +553,26 @@ def _collect_listing_cost(results: list[Result]) -> tuple[int, list[tuple[str, i
     """
     per_skill: list[tuple[str, int]] = []
     total = 0
+    # 预算统计必须跟着 --skills-dir 走：早先这里写死全局 SKILLS_DIR，于是
+    # `--skills-dir` 只隔离了逐技能校验，预算却仍然去读真实仓库——要么量错
+    # 目录，要么在临时目录里直接抛 FileNotFoundError。
+    root = skills_dir or SKILLS_DIR
     for r in results:
-        fm = _read_frontmatter((SKILLS_DIR / r.skill / "SKILL.md").read_text(encoding="utf-8"))[0]
-        if fm is None:
+        skill_md = root / r.skill / "SKILL.md"
+        if not skill_md.is_file():
+            # 目录存在但没有 SKILL.md：validate_skill() 已经记下了 no-skill-md 错误。
+            # 这里**不能**再去读它——否则校验器自己会抛 FileNotFoundError，把一个
+            # 本该被清晰报告的问题变成一段堆栈，掩盖掉其余技能的真实结果。
+            #
+            # 这不是理论情况：新增技能时目录往往先于 SKILL.md 落盘，并行开发时
+            # 更是必然出现。
             continue
-        try:
-            data = yaml.safe_load(fm) or {}
-        except Exception:
+        # _read_frontmatter() 返回的已经是解析后的 dict；早先这里又对它调了一次
+        # yaml.safe_load(dict)，那必然抛异常并被下面的 except 吞掉，于是**每个技能
+        # 都被跳过、total 恒为 0**，预算检查随之早退——这个门禁从来没有生效过。
+        # 一个永远显示绿色却什么都没量的门禁，比没有门禁更危险。
+        data = _read_frontmatter(skill_md.read_text(encoding="utf-8"))[0]
+        if not isinstance(data, dict):
             continue
         cost = len(str(data.get("name", ""))) + len(str(data.get("description", "")))
         per_skill.append((r.skill, cost))
@@ -564,10 +580,12 @@ def _collect_listing_cost(results: list[Result]) -> tuple[int, list[tuple[str, i
     return total, per_skill
 
 
-def _check_listing_budget(results: list[Result]) -> list[Issue]:
+def _check_listing_budget(
+    results: list[Result], skills_dir: Optional[Path] = None
+) -> list[Issue]:
     """检查技能列表的常驻成本是否在预算内。"""
     issues: list[Issue] = []
-    total, per_skill = _collect_listing_cost(results)
+    total, per_skill = _collect_listing_cost(results, skills_dir)
     if total == 0:
         return issues
 
@@ -640,7 +658,7 @@ def main(argv: list[str] | None = None) -> int:
     # 技能列表的常驻成本是跨技能的全局约束，单独校验一次。
     # 只在检查全量技能时生效（--skill 单项检查无法评估全局预算）。
     if not args.skill:
-        budget_issues = _check_listing_budget(results)
+        budget_issues = _check_listing_budget(results, skills_dir)
         if budget_issues:
             results.append(Result(skill="__listing__", issues=budget_issues))
 

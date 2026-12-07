@@ -139,12 +139,26 @@ Usage examples:
 
 from __future__ import annotations
 
+import argparse
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "packages"))
 
-from bioagent_core import bootstrap_cli, get_config, get_logger
+from bioagent_core import bootstrap_cli, cli_parser, get_config, get_logger
+
+
+def _build_parser() -> argparse.ArgumentParser:
+    """Build the parser: shared options plus this skill's business options.
+
+    Business arguments MUST be added here and the parser passed to
+    bootstrap_cli -- bootstrap_cli on its own only creates the shared
+    options, so a skill that does not pass a parser cannot expose --input.
+    """
+    parser = cli_parser(prog="{name}", description="{title}", skill="{name}")
+    parser.add_argument("--input", required=True, metavar="PATH", help="Input file or directory")
+    parser.add_argument("--output", metavar="DIR", help="Output directory (defaults to the configured results/)")
+    return parser
 
 
 def main(args) -> int:
@@ -169,7 +183,7 @@ def main(args) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(bootstrap_cli("{title}", "{name}", main))
+    sys.exit(bootstrap_cli("{title}", "{name}", main, parser=_build_parser()))
 '''
 
 METHODOLOGY_TEMPLATE = """# {title} -- Methodology

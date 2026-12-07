@@ -65,12 +65,26 @@ All scripts must follow the project conventions:
 #!/usr/bin/env python3
 """Skill description and usage example."""
 
+import argparse
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "packages"))
 
-from bioagent_core import get_logger, get_config, bootstrap_cli
+from bioagent_core import bootstrap_cli, cli_parser, get_config, get_logger
+
+
+def _build_parser() -> argparse.ArgumentParser:
+    """Shared options plus this skill's business options.
+
+    Passing this parser to bootstrap_cli is the only way to expose business
+    arguments: bootstrap_cli on its own creates a parser with the shared
+    options only, so without it --input would not exist.
+    """
+    parser = cli_parser(prog="my-new-skill", description="description", skill="my-new-skill")
+    parser.add_argument("--input", required=True, metavar="PATH", help="Input file or directory")
+    parser.add_argument("--output", metavar="DIR", help="Output directory")
+    return parser
 
 
 def main(args) -> int:
@@ -81,7 +95,7 @@ def main(args) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(bootstrap_cli("description", "my-new-skill", main))
+    sys.exit(bootstrap_cli("description", "my-new-skill", main, parser=_build_parser()))
 ```
 
 **Hard rules**:
