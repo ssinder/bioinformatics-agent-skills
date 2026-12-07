@@ -4,7 +4,7 @@
 
 ``skills/`` 位于 ``packages/`` 之外，setuptools 默认不把它放进 wheel。
 结果是 ``pip install biopipe-agent-skills`` 之后，``bioagent --list``
-能列出 17 个技能，却一个都跑不了——路径指向一个不存在的目录。
+能列出全部技能，却一个都跑不了——路径指向一个不存在的目录。
 从源码检出或 editable install 完全看不出问题，只有真正装包才会暴露。
 
 因此这里做一次真实的构建 + 安装 + 运行验证。
@@ -19,6 +19,23 @@ from pathlib import Path
 from typing import Optional
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+
+def _skill_count() -> int:
+    """磁盘上的技能数。
+
+    刻意**不**把数量写死在测试里：写死的断言在新增技能时必然失败，而失败
+    原因与被测行为毫无关系——它只是提醒"有人加了技能"，却会掩盖真正的
+    回归。从磁盘推导之后，测试继续验证它真正关心的事：wheel 里的技能、
+    评测文件与仓库里的技能一一对应。
+    """
+    skills_dir = REPO_ROOT / "skills"
+    return len(
+        [
+            d
+            for d in skills_dir.iterdir()
+            if d.is_dir() and (d / "SKILL.md").is_file()
+        ]
+    )
 
 # 用 pytest 的 tmp_path_factory，避免污染工作区。
 _BUILD_DIR: Optional[Path] = None
@@ -73,7 +90,10 @@ class TestWheelContainsSkills:
             for n in skill_files
             if n.endswith("SKILL.md")
         }
-        assert len(skill_names) == 17, f"只打包了 {len(skill_names)} 个技能，应为 17"
+        expected = _skill_count()
+        assert len(skill_names) == expected, (
+            f"只打包了 {len(skill_names)} 个技能，仓库里有 {expected} 个"
+        )
 
     def test_scripts_are_included(self, tmp_path: Path) -> None:
         """脚本必须随技能一起打包——只有 SKILL.md 是没法用的。"""
@@ -91,7 +111,10 @@ class TestWheelContainsSkills:
             names = zf.namelist()
 
         evals = [n for n in names if n.endswith("evals/evals.json")]
-        assert len(evals) == 17, f"只打包了 {len(evals)} 个评测文件"
+        expected = _skill_count()
+        assert len(evals) == expected, (
+            f"只打包了 {len(evals)} 个评测文件，仓库里有 {expected} 个技能"
+        )
 
     def test_no_pycache_in_wheel(self, tmp_path: Path) -> None:
         """wheel 里不该有 __pycache__。"""
@@ -160,7 +183,7 @@ class TestInstalledPackageWorks:
             timeout=300,
         )
         assert proc.returncode == 0, f"安装后技能不可用:\n{proc.stdout}\n{proc.stderr}"
-        assert "OK 17" in proc.stdout
+        assert f"OK {_skill_count()}" in proc.stdout
 
     def test_cli_entry_point_runs(self, tmp_path: Path) -> None:
         """装包后的 `bioagent` 命令必须能响应。"""

@@ -16,6 +16,23 @@ SCRIPT = REPO_ROOT / "scripts" / "ci_harness_check.py"
 
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
 
+def _skill_count() -> int:
+    """磁盘上的技能数。
+
+    刻意**不**把数量写死在测试里：写死的断言在新增技能时必然失败，而失败
+    原因与被测行为毫无关系——它只是提醒"有人加了技能"，却会掩盖真正的
+    回归。从磁盘推导之后，测试继续验证它真正关心的事：wheel 里的技能、
+    评测文件与仓库里的技能一一对应。
+    """
+    skills_dir = REPO_ROOT / "skills"
+    return len(
+        [
+            d
+            for d in skills_dir.iterdir()
+            if d.is_dir() and (d / "SKILL.md").is_file()
+        ]
+    )
+
 
 def _run(*args: str) -> subprocess.CompletedProcess:
     return subprocess.run(
@@ -37,14 +54,14 @@ class TestHarnessCheck:
     def test_reports_skill_count(self) -> None:
         """输出应说明检查了多少个技能。"""
         proc = _run()
-        assert "17 个技能" in proc.stdout
+        assert f"{_skill_count()} 个技能" in proc.stdout
 
     def test_json_output_is_machine_readable(self) -> None:
         """--json 应输出可解析的 JSON，供 CI 消费。"""
         proc = _run("--json")
         assert proc.returncode == 0, proc.stdout
         data = json.loads(proc.stdout)
-        assert data["total"] == 17
+        assert data["total"] == _skill_count()
         assert data["problems"] == []
 
 
@@ -150,7 +167,7 @@ class TestListingBudget:
         """应留有余量给用户自己安装的其他技能。
 
         硬预算是 8,000 字符；软限设在 7,000（87.5%）——
-        全量 17 个技能装齐后仍有约 1,000 字符余量，
+        全量技能装齐后仍应留有余量，
         而按 skill-guides 推荐只装 2–3 个时仅占约 15%。
         """
         import yaml
