@@ -1,0 +1,66 @@
+HEADER    SYNTHETIC TWO CHAIN HELIX HELIX COMPLEX
+TITLE     SYNTHETIC DEMO COMPLEX FOR THE QUICKSTART DEMO
+REMARK 900 THIS IS A SYNTHETIC STRUCTURE, NOT AN EXPERIMENTAL COORDINATE FILE.
+REMARK 900 BOTH CHAINS ARE IDEAL ALPHA HELICES (PHI=-57.0 PSI=-47.0 OMEGA=180.0).
+REMARK 900 CHAIN B IS PLACED BY A DETERMINISTIC SEARCH SO THAT:
+REMARK 900     LYS1(A).NZ  ... GLU1(B).OE1  SALT BRIDGE / HYDROGEN BOND
+REMARK 900     PHE2(A).CG  ... PHE3(B).CG  PI-PI STACKING
+REMARK 900 REGENERATE WITH: python examples/quickstart/tools/make_demo_inputs.py
+REMARK 900 MEASURED CONTACTS: SALT=3.65 A  PI-PI=3.65 A  MIN_SEP=3.88 A
+ATOM      1 N    LYS A   1      -0.815   1.765  -2.440  1.00 20.00           N
+ATOM      2 CA   LYS A   1      -0.815   0.336  -2.732  1.00 20.00           C
+ATOM      3 C    LYS A   1      -0.206  -0.460  -1.586  1.00 20.00           C
+ATOM      4 O    LYS A   1      -0.764  -1.468  -1.152  1.00 20.00           O
+ATOM      5 CB   LYS A   1      -2.325  -0.232  -2.701  1.00 20.00           C
+ATOM      6 CG   LYS A   1      -2.483  -1.726  -2.730  1.00 20.00           C
+ATOM      7 CD   LYS A   1      -2.297  -2.417  -1.341  1.00 20.00           C
+ATOM      8 CE   LYS A   1      -3.371  -2.919  -1.227  1.00 20.00           C
+ATOM      9 NZ   LYS A   1      -3.740  -2.451   0.074  1.00 20.00           N
+TER
+ATOM     10 N    PHE A   2       0.943  -0.003  -1.098  1.00 20.00           N
+ATOM     11 CA   PHE A   2       1.630  -0.672  -0.001  1.00 20.00           C
+ATOM     12 C    PHE A   2       0.730  -0.789   1.225  1.00 20.00           C
+ATOM     13 O    PHE A   2       0.630  -1.854   1.834  1.00 20.00           O
+ATOM     14 CB   PHE A   2       1.837  -2.234  -0.351  1.00 20.00           C
+ATOM     15 CG   PHE A   2       2.298  -3.121   0.771  1.00 20.00           C
+ATOM     16 CD1  PHE A   2       2.975  -3.897   0.079  1.00 20.00           C
+ATOM     17 CD2  PHE A   2       2.173  -3.686   1.883  1.00 20.00           C
+ATOM     18 CE1  PHE A   2       3.536  -5.363   0.272  1.00 20.00           C
+ATOM     19 CE2  PHE A   2       1.902  -5.055   2.656  1.00 20.00           C
+ATOM     20 CZ   PHE A   2       2.265  -6.566   1.618  1.00 20.00           C
+TER
+ATOM     21 N    ALA A   3       0.077   0.313   1.580  1.00 20.00           N
+ATOM     22 CA   ALA A   3      -0.815   0.336   2.733  1.00 20.00           C
+ATOM     23 C    ALA A   3      -1.911  -0.716   2.603  1.00 20.00           C
+ATOM     24 O    ALA A   3      -2.185  -1.460   3.545  1.00 20.00           O
+ATOM     25 CB   ALA A   3      -0.044  -0.217   4.038  1.00 20.00           C
+TER
+ATOM     26 N    GLU B   1       8.121   3.088  -4.940  1.00 20.00           N
+ATOM     27 CA   GLU B   1       6.884   2.374  -5.232  1.00 20.00           C
+ATOM     28 C    GLU B   1       6.498   1.448  -4.086  1.00 20.00           C
+ATOM     29 O    GLU B   1       5.346   1.428  -3.652  1.00 20.00           O
+ATOM     30 CB   GLU B   1       5.636   3.398  -5.201  1.00 20.00           C
+ATOM     31 CG   GLU B   1       4.264   2.788  -5.230  1.00 20.00           C
+ATOM     32 CD   GLU B   1       3.758   2.281  -3.841  1.00 20.00           C
+ATOM     33 OE1  GLU B   1       3.763   2.350  -2.352  1.00 20.00           O
+ATOM     34 OE2  GLU B   1       2.445   2.269  -4.001  1.00 20.00           O
+TER
+ATOM     35 N    ALA B   2       7.469   0.682  -3.598  1.00 20.00           N
+ATOM     36 CA   ALA B   2       7.233  -0.248  -2.501  1.00 20.00           C
+ATOM     37 C    ALA B   2       6.682   0.473  -1.275  1.00 20.00           C
+ATOM     38 O    ALA B   2       5.709   0.028  -0.666  1.00 20.00           O
+ATOM     39 CB   ALA B   2       5.983  -1.208  -2.851  1.00 20.00           C
+TER
+ATOM     40 N    PHE B   3       7.310   1.589  -0.920  1.00 20.00           N
+ATOM     41 CA   PHE B   3       6.884   2.374   0.233  1.00 20.00           C
+ATOM     42 C    PHE B   3       5.424   2.797   0.103  1.00 20.00           C
+ATOM     43 O    PHE B   3       4.643   2.662   1.045  1.00 20.00           O
+ATOM     44 CB   PHE B   3       6.790   1.430   1.538  1.00 20.00           C
+ATOM     45 CG   PHE B   3       6.126   2.019   2.750  1.00 20.00           C
+ATOM     46 CD1  PHE B   3       6.817   1.436   3.598  1.00 20.00           C
+ATOM     47 CD2  PHE B   3       5.150   2.491   3.380  1.00 20.00           C
+ATOM     48 CE1  PHE B   3       6.650   1.101   5.135  1.00 20.00           C
+ATOM     49 CE2  PHE B   3       4.053   2.246   4.512  1.00 20.00           C
+ATOM     50 CZ   PHE B   3       4.529   0.895   5.713  1.00 20.00           C
+TER
+END

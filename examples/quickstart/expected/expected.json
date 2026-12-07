@@ -1,0 +1,27 @@
+{
+  "note": "这些值由 examples/quickstart/run.sh 实际运行两个技能得到，并已人工核对科学含义：alpha_helix.pdb 是 8 残基理想 α 螺旋（φ=-57°, ψ=-47°），two_chain_complex.pdb 的界面刻意布置了一个盐桥与一个 π-π 堆积。只比较科学数值；时间戳、绝对路径、耗时等易变字段不参与比较。",
+  "float_tolerance": 1e-06,
+  "protein_structure": {
+    "structures[0].structure.n_chains": 1,
+    "structures[0].structure.n_residues": 8,
+    "structures[0].structure.n_atoms": 47,
+    "structures[0].chains[0].sequence": "ALAEAAAA",
+    "structures[0].geometry.radius_of_gyration.rg": 4.315658560838255,
+    "structures[0].ss_statistics.helix_count": 8,
+    "structures[0].ss_statistics.helix_pct": 100.0,
+    "structures[0].ss_statistics.sheet_pct": 0.0,
+    "structures[0].ss_statistics.coil_pct": 0.0
+  },
+  "contacts": {
+    "summary.n_contacts": 6,
+    "summary.n_typed": 3,
+    "summary.by_type": {
+      "Hydrogen_bond": 0,
+      "Salt_bridge": 1,
+      "Hydrophobic": 1,
+      "Pi_Pi": 1,
+      "Cation_Pi": 0,
+      "Ligand_contact": 0
+    }
+  }
+}
