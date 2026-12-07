@@ -71,7 +71,11 @@ logs/
 #
 # 仍然不放行任何真实科研数据：examples/ 里的文件都是手写的合成样本，
 # 体积以 KB 计，可读、可核对。
-!examples/quickstart/**
+#
+# 只放行 inputs/：宽泛的 !examples/quickstart/** 会把 __pycache__/ 与 *.pyc
+# 一并复活（否定规则会覆盖前面的忽略规则），于是 Python 缓存被提交进仓库。
+# 范围收窄到真正需要例外的那一个目录即可。
+!examples/quickstart/inputs/**
 
 
 # 评测框架的响应缓存（scripts/eval_skill_lift.py --cache）
