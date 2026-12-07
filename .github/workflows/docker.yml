@@ -1,0 +1,85 @@
+name: Container image
+
+# The skills run on the standard library alone, so the image is optional for
+# users — but an optional artifact that is never built is an artifact that
+# silently rots. This job only proves the Dockerfile still builds and that the
+# installed CLI works inside it; it does not push to any registry.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "Dockerfile"
+      - ".dockerignore"
+      - "pyproject.toml"
+      - "packages/**"
+      - "skills/**"
+      - ".github/workflows/docker.yml"
+  pull_request:
+    paths:
+      - "Dockerfile"
+      - ".dockerignore"
+      - "pyproject.toml"
+      - "packages/**"
+      - "skills/**"
+      - ".github/workflows/docker.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build and smoke-test the image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          load: true
+          tags: bioinfoagent-skills:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # No extra arguments: the image's CMD already is `bioagent --list`.
+      # Appending another --list would work (store_true tolerates repeats) but
+      # it would also hide the case where CMD is broken.
+      - name: The CLI must list skills inside the image
+        run: |
+          set -euo pipefail
+          docker run --rm bioinfoagent-skills:ci | tee /tmp/cli-list.txt
+          grep -qF "Available skills" /tmp/cli-list.txt
+
+      # `-i` is mandatory: without it Docker does not attach stdin, so
+      # `python -` reads an empty program, prints nothing and exits 0 — the step
+      # would pass while verifying absolutely nothing. That is exactly the
+      # failure mode BENCHMARK.md warns about ("a CI that is always green while
+      # verifying nothing is worse than no CI").
+      #
+      # The final grep is the second half of the same guard: it turns a silent,
+      # empty or truncated run into a red build.
+      - name: Every registered skill entry point must respond to --help
+        run: |
+          set -euo pipefail
+          docker run --rm -i --entrypoint python bioinfoagent-skills:ci - <<'PY' | tee /tmp/help-smoke.txt
+          import subprocess, sys
+          from bioagent.registry import REGISTRY
+          failures = []
+          for spec in REGISTRY.values():
+              proc = subprocess.run(
+                  [sys.executable, str(spec.entry_path), "--help"],
+                  capture_output=True, text=True, timeout=120,
+              )
+              if proc.returncode != 0:
+                  failures.append(f"{spec.name}: --help exited {proc.returncode}")
+              else:
+                  print(f"ok  {spec.name}")
+          if failures:
+              print("\n".join(failures))
+              raise SystemExit(1)
+          print(f"SMOKE-OK all {len(REGISTRY)} skills respond to --help inside the image")
+          PY
+          grep -qF "SMOKE-OK all" /tmp/help-smoke.txt
