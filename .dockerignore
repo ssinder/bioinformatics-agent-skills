@@ -1,0 +1,21 @@
+# Keep the build context small and the layers cacheable.
+.git
+.github
+.zenodo.yaml
+.devcontainer
+docs
+tests
+examples
+*.egg-info
+build
+dist
+__pycache__
+*.py[cod]
+.pytest_cache
+.ruff_cache
+.mypy_cache
+.coverage
+htmlcov
+venv
+.venv
+.DS_Store

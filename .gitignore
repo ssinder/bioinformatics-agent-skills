@@ -62,6 +62,27 @@ logs/
 !tests/fixtures_*/
 !tests/fixtures_*/**
 
+# 例外：examples/ 下的**合成小样本**演示输入同样必须入库。
+#
+# 没有这条例外，*.pdb / *.vcf / *.csv 之类的通配规则会把演示数据全部
+# 排除掉——本地因为文件在磁盘上所以一切正常，clone 下来却什么都跑不
+# 起来。这正是上面 tests/fixtures_* 那条注释记录过的失败模式，换到
+# examples/ 上重演一次没有任何意义。
+#
+# 仍然不放行任何真实科研数据：examples/ 里的文件都是手写的合成样本，
+# 体积以 KB 计，可读、可核对。
+#
+# 只放行 inputs/：宽泛的 !examples/quickstart/** 会把 __pycache__/ 与 *.pyc
+# 一并复活（否定规则会覆盖前面的忽略规则），于是 Python 缓存被提交进仓库。
+# 范围收窄到真正需要例外的那一个目录即可。
+!examples/quickstart/inputs/**
+
+
+# 评测框架的响应缓存（scripts/eval_skill_lift.py --cache）
+#
+# 缓存里是模型响应，体积随用例数增长，且每次重跑都会变。不忽略的话，
+# 第一次跑评测就会把一堆 JSONL 混进工作区，git status 从此不再干净。
+.eval_cache/
 
 # 临时文件
 .DS_Store

@@ -1,173 +1,192 @@
 # Benchmark
 
-本文件记录本仓库的**实测**结果。所有数字都来自仓库内的自动化测试，
-可通过 `make test` 或 `pytest tests` 复现。
+This file records **measured** results. Every number comes from an automated test in this
+repository and can be reproduced with `make test` or `pytest tests`.
 
-本文件采用 [NVIDIA Verified Skills](https://docs.nvidia.com/skills) 的
-`BENCHMARK.md` 约定：给出结论、测量到的变化，以及每项测量的方法。
+It follows the `BENCHMARK.md` convention of
+[NVIDIA Verified Skills](https://docs.nvidia.com/skills): state the conclusion, the measured
+change, and the method behind each measurement.
 
 ---
 
-## 1. 后端一致性（Backend agreement）
+## 1. Backend agreement
 
-### 结论
+### Conclusion
 
-内置的纯 Python / NumPy 统计实现，与官方参考实现
-（Bioconductor DESeq2、scanpy）在**统计上是等价的**——差异在数值噪声
-范围内，不存在系统性偏差。
+The built-in pure-Python / NumPy statistics and the official reference implementations
+(Bioconductor DESeq2, scanpy) are **statistically equivalent** — the differences sit inside
+numerical noise, with no systematic bias.
 
-这是本仓库最重要的正确性保证。43,507 行自研实现若与参考实现有偏离，
-所有下游结论都不可信；因此这项对照**在 CI 里强制执行**，不是可选的。
+This is the most important correctness guarantee in the repository. If the built-in
+implementation drifted from the reference, every downstream conclusion would be untrustworthy;
+so this comparison is **enforced in CI**, not optional.
 
-### 实测结果
+> **On the size of that implementation.** Earlier revisions of this file quoted "43,507 lines of
+> self-written implementation". That figure could not be reproduced from the repository, so it
+> has been **removed rather than replaced** with a different unverifiable number.
+>
+> This is deliberate: a line count in a benchmark file goes stale the moment a skill is added,
+> and a stale number is worse than no number. If you need a size figure, measure it and quote
+> the command alongside it — `cat skills/*/scripts/*.py | wc -l` counts skill scripts only,
+> excluding `packages/` and `tests/`.
 
-在仓库夹具（100 基因 × 6 样本，3+3 重复）上实测：
+### Measured results
 
-| 测量项 | 阈值 | **实测值** |
+On the repository fixture (100 genes x 6 samples, 3+3 replicates):
+
+| Measurement | Threshold | **Measured** |
 |---|---|---|
-| log2FC 排序 Spearman ρ | > 0.95 | **1.0000** |
-| baseMean Spearman ρ | > 0.99 | **1.0000** |
-| 显著基因集合 Jaccard | > 0.80 | **1.0000**（Python 17 个 / R 17 个） |
-| 显著基因调控方向一致 | 全部一致 | **17/17** |
-| 单细胞簇数差异 | ≤ 1 个簇 | **0** |
-| 单细胞聚类结构 ARI | > 0.80 | **通过** |
-| 单细胞对真值聚类 ARI | > 0.60 | **通过**（600 个细胞的人工真值标签） |
+| Spearman rho on log2FC ranking | > 0.95 | **1.0000** |
+| Spearman rho on baseMean | > 0.99 | **1.0000** |
+| Jaccard on the significant gene set | > 0.80 | **1.0000** (17 Python / 17 R) |
+| Direction agreement of significant genes | all agree | **17/17** |
+| Single-cell cluster-count difference | <= 1 cluster | **0** |
+| ARI between the two single-cell clusterings | > 0.80 | **pass** |
+| ARI against ground-truth clustering | > 0.60 | **pass** (600 cells with hand-curated truth labels) |
 
-即两后端在这份数据上给出**完全相同**的差异表达结论。
+On this data the two backends produce **identical** differential-expression conclusions.
 
-> 这些数字由 `tests/test_backend_agreement.py` 与
-> `tests/test_scrna_backend_agreement.py` 自动产出，可随时复现。
-> 阈值留有余量，因此换一份数据重跑时若略有下降也不算失败——
-> 但**掉到阈值以下就意味着内置实现出了问题**，必须查。
+> These numbers are produced automatically by `tests/test_backend_agreement.py` and
+> `tests/test_scrna_backend_agreement.py` and can be reproduced at any time. The thresholds
+> leave headroom, so a different dataset may score slightly lower without failing — but
+> **falling below a threshold means the built-in implementation is wrong**, and must be
+> investigated.
 
-### 方法
+### Method
 
-- **数据**：仓库内的固定夹具 `tests/fixtures_bulk/`（3 个处理组 + 3 个对照
-  组重复，含 counts、tx2gene、样本元数据、GO 注释）
-- **对照**：同一份数据分别用 `--backend python` 与 `--backend r` 跑，
-  比较输出；单细胞同理比较 `--backend numpy` 与 `--backend scanpy`
-- **指标**：log2FC 排序的 Spearman 秩相关；baseMean 的秩相关；
-  显著基因集合的 Jaccard 相似度；显著基因调控方向是否一致
-- **验证器**：确定性断言，不使用 LLM 判定
+- **Data**: the fixed fixture `tests/fixtures_bulk/` (3 treated + 3 control replicates, with
+  counts, tx2gene, sample metadata and GO annotation)
+- **Comparison**: the same data run once with `--backend python` and once with
+  `--backend r`, outputs compared; the single-cell case compares `--backend numpy` against
+  `--backend scanpy`
+- **Metrics**: Spearman rank correlation of log2FC; rank correlation of baseMean; Jaccard
+  similarity of the significant gene sets; whether the regulation direction agrees
+- **Verifier**: deterministic assertions — no LLM judgement is involved
 
-### 阈值与实测
+### Thresholds and rationale
 
-| 测量项 | 阈值 | 依据 |
+| Measurement | Threshold | Why |
 |---|---|---|
-| log2FC 排序 Spearman ρ | > 0.95 | 低于此值说明存在系统性偏差 |
-| baseMean Spearman ρ | > 0.99 | 同量纲的量，应当几乎完全一致 |
-| 显著基因集合 Jaccard | > 0.80 | 显著基因结论不一致等于结论不可用 |
-| 显著基因调控方向 | 0 个相反 | 方向相反是最严重的错误 |
-| 单细胞簇数差异 | ≤ 1 个簇 | SKILL.md 的明确承诺 |
-| 单细胞聚类结构 ARI | > 0.80 | 划分结构应当高度一致 |
-| 单细胞对真值聚类 ARI | > 0.60 | 夹具内含 600 个细胞的人工真值标签 |
+| Spearman rho on log2FC | > 0.95 | below this, a systematic bias is present |
+| Spearman rho on baseMean | > 0.99 | same units, should agree almost exactly |
+| Jaccard on significant genes | > 0.80 | disagreeing on the significant set makes the conclusion unusable |
+| Direction of significant genes | 0 disagreements | an inverted direction is the most serious error possible |
+| Single-cell cluster count | <= 1 cluster | an explicit promise in SKILL.md |
+| ARI between backends | > 0.80 | the partition structure should agree closely |
+| ARI against truth | > 0.60 | the fixture carries hand-curated labels for 600 cells |
 
-### 复现
+### Reproducing
 
 ```bash
-# 需要 Rscript + Bioconductor DESeq2
+# requires Rscript + Bioconductor DESeq2
 python scripts/ci_verify_backend.py --reference deseq2 \
   --test tests/test_backend_agreement.py
 
-# 需要 scanpy + anndata
+# requires scanpy + anndata
 python scripts/ci_verify_backend.py --reference scanpy \
   --test tests/test_scrna_backend_agreement.py
 ```
 
-`ci_verify_backend.py` 会先探测参考实现是否可用——**不可用直接失败**，
-而不是让 pytest 跳过。因为一个永远显示绿色却什么都没验证的 CI，
-比没有 CI 更危险。
+`ci_verify_backend.py` probes whether the reference implementation is available first — **and
+fails outright if it is not**, rather than letting pytest skip. A CI badge that is always green
+while verifying nothing is worse than no CI at all.
 
-### 这项对照抓到过什么
+### What this comparison caught
 
-值得记录：两个后端此前都从未真正跑通过，因此藏着一批真实缺陷。
-对照测试一接上，它们全部暴露了出来：
+Worth recording: neither backend had ever actually run, so a batch of real defects was hiding
+in them. The moment the comparison test was wired up, all of them surfaced:
 
-| 缺陷 | 后果 |
+| Defect | Consequence |
 |---|---|
-| `bulk-rnaseq` 的 R 后端把 counts 矩阵转置反了（DESeq2 要基因×样本，代码给的是样本×基因） | **任何**用 `--backend r` 的人都会立刻失败 |
-| `sc.pp.filter_cells` 的 `max_pct_counts_mt` 在 scanpy 1.10 被移除 | 装了 scanpy ≥1.10 就崩 |
-| `sc.pp.filter_cells` 在 1.13 起要求每次只传一个可选参数 | 装了 scanpy ≥1.13 就崩 |
-| `sc.pp.neighbors` 的 `prune` 参数在 1.10 被移除 | 装了 scanpy ≥1.10 就崩 |
-| `random_state` 在 scanpy 1.11 改名 `rng` | 装了 scanpy ≥1.11 就崩 |
-| `uns["rank_genes_groups"]` 的访问方式变了 | 装了 scanpy ≥1.11 就崩 |
-| igraph 1.0 移除 `Weighted_AdjacencyMatrix` | 聚类步骤直接失败 |
+| The R backend of `bulk-rnaseq` transposed the counts matrix (DESeq2 wants genes x samples; the code passed samples x genes) | **Anyone** using `--backend r` failed immediately |
+| `sc.pp.filter_cells`'s `max_pct_counts_mt` was removed in scanpy 1.10 | crashes with scanpy >= 1.10 installed |
+| `sc.pp.filter_cells` accepts only one optional argument per call from 1.13 | crashes with scanpy >= 1.13 installed |
+| `sc.pp.neighbors`'s `prune` argument was removed in 1.10 | crashes with scanpy >= 1.10 installed |
+| `random_state` was renamed to `rng` in scanpy 1.11 | crashes with scanpy >= 1.11 installed |
+| The access pattern for `uns["rank_genes_groups"]` changed | crashes with scanpy >= 1.11 installed |
+| igraph 1.0 removed `Weighted_AdjacencyMatrix` | the clustering step fails outright |
 
-这些都不是"边缘情况"，而是**只要装了当前版本的依赖就必然遇到**的问题。
-它们之所以能潜伏这么久，是因为双后端路径从来没被真正执行过——
-CI 里参考实现一直没装成功，本地也没装。
+None of these are edge cases: they are what happens **the moment you install a current version
+of the dependency**. They survived so long because the dual-backend path had never actually
+executed — the reference implementation was never successfully installed in CI, nor locally.
 
-**教训**：对于会快速演进的上游依赖（scanpy、igraph、R/Bioconductor），
-"声明支持"不等于"能用"。必须有真跑一遍的对照测试。
+**Lesson**: for fast-moving upstream dependencies (scanpy, igraph, R/Bioconductor), "declared
+support" is not "works". You need a comparison test that really runs.
 
 ---
 
-## 2. 评测用例覆盖（Evaluation coverage）
+## 2. Evaluation-case coverage
 
-### 结论
+### Conclusion
 
-17 个技能全部配备评测用例，共 **87 个**用例，每个都含**至少一个近似负例**
-（`should_not_trigger`）。
+Every skill ships evaluation cases — **87** in total — and each skill has **at least one
+near-miss negative case** (`should_not_trigger`).
 
-### 为什么近似负例是必需的
+### Why near-miss negatives are mandatory
 
-SkillsBench（[arXiv:2602.12670](https://arxiv.org/abs/2602.12670)）在 87
-个任务上的配对评测发现，**13 个任务在挂上技能后表现反而更差**；而
-[Vercel 的一手评测](https://vercel.com/blog/agents-md-outperforms-skills-in-our-agent-evals)
-测到 **56% 的场景里技能从未被调用**——因为两个技能描述重叠，代理选了
-另一个，或两个都没选。
+SkillsBench ([arXiv:2602.12670](https://arxiv.org/abs/2602.12670)) ran 87 tasks in a paired
+design and found that **13 tasks performed worse with a skill attached**; and
+[Vercel's first-party evaluation](https://vercel.com/blog/agents-md-outperforms-skills-in-our-agent-evals)
+measured that in **56% of scenarios the skill was never invoked at all** — because two skill
+descriptions overlapped and the agent picked the other one, or neither.
 
-近似负例正是防住这两种失败的机制：它把"这个请求该归谁"写成了可测的
-断言，而不是留给模型临场判断。
+Near-miss negatives are the mechanism that defends against both failures: they turn "which
+skill does this request belong to" into a testable assertion instead of leaving it to the
+model's judgement in the moment.
 
-### 方法
+### Method
 
-- 每个技能目录下 `evals/evals.json`，遵循 Agent Skills 规范对评测的约定
-  （[evaluating-skills.mdx](https://github.com/agentskills/agentskills)）
-- 每个用例包含 `prompt`（真实用户口吻）、`expected_output`（评分依据）、
-  `assertions`（可核查的断言）
-- 结构与覆盖度由 `scripts/ci_check_evals.py` 在 CI 中校验
+- `evals/evals.json` in each skill directory, following the Agent Skills specification's
+  convention for evaluation
+  ([evaluating-skills.mdx](https://github.com/agentskills/agentskills))
+- Each case carries `prompt` (in a real user's voice), `expected_output` (the grading basis)
+  and `assertions` (checkable claims)
+- Structure and coverage are validated in CI by `scripts/ci_check_evals.py`
 
-### 用例构成
+### Composition of the cases
 
-| 类型 | 数量 | 作用 |
+| Type | Count | Purpose |
 |---|---|---|
-| 正常请求 | 每个技能 1+ | 验证基本能力 |
-| 科学痛点问题 | 每个技能 1+ | 验证领域知识是否真的被用上 |
-| 边界与配置 | 每个技能 1+ | 验证参数与阈值判断 |
-| 近似负例 | 每个技能 ≥1 | 验证**不**该抢别人的请求 |
-| 降级场景 | 多个技能 | 验证缺依赖时的行为 |
+| Normal request | 1+ per skill | verifies the basic capability |
+| Scientific pain-point question | 1+ per skill | verifies that domain knowledge is actually used |
+| Boundary and configuration | 1+ per skill | verifies parameter and threshold judgement |
+| Near-miss negative | >= 1 per skill | verifies the skill does **not** steal another skill's request |
+| Degradation scenario | several skills | verifies behaviour when a dependency is missing |
 
-### 复现
+### Reproducing
 
 ```bash
 python scripts/ci_check_evals.py --require-all
 ```
 
+> **What this does not prove.** These cases are checked for structure and coverage, not
+> executed. Passing this check says the test suite is well formed — it does not say the agent
+> routes correctly. See section 5 and `docs/skill-lift.md`.
+
 ---
 
-## 3. 技能规范符合性（Spec conformance）
+## 3. Spec conformance
 
-### 结论
+### Conclusion
 
-17 个技能全部通过 Agent Skills 规范的校验，**0 错误 0 警告**。
+Every skill passes Agent Skills specification validation with **0 errors and 0 warnings**.
 
-校验覆盖：frontmatter 必填字段、`name` 与目录名一致且为合法 kebab-case、
-`description` 的长度与触发语句、metadata 的 string→string 映射、
-八个必需章节、脚本的语法与硬编码路径、references 非空、
-`requirements.txt` 存在。
+Validation covers: required frontmatter fields; `name` matching the directory name and being
+valid kebab-case; `description` length and trigger phrasing; `metadata` as a string-to-string
+map; the eight required sections; script syntax and hardcoded paths; non-empty `references/`;
+presence of `requirements.txt`.
 
-### 额外的仓库级门禁
+### Additional repository-level gates
 
-| 检查 | 脚本 | 拦截的问题 |
+| Check | Script | What it intercepts |
 |---|---|---|
-| 技能列表预算 | `validate_skills.py` | name+description 合计超 8,000 字符时，最少被用的技能会被丢弃描述、从此无法触发 |
-| 跨宿主兼容 | `ci_harness_check.py` | description 超 1,024 字符时部分宿主**整个技能不加载**；frontmatter 含规范外字段时打包失败 |
-| 版本同步 | `ci_version_sync.py` | plugin.json / pyproject.toml / CITATION.cff 三处版本漂移 |
-| 仓库一致性 | `ci_consistency_check.py` | README 徽章、技能清单、REGISTRY 与磁盘不一致 |
-| 评测覆盖 | `ci_check_evals.py` | 技能缺少评测文件或缺少近似负例 |
+| Skill-list budget | `validate_skills.py` | when name+description exceeds 8,000 characters in total, the least-used skills lose their descriptions and can never trigger |
+| Cross-harness compatibility | `ci_harness_check.py` | a description over 1,024 characters makes some hosts **not load the skill at all**; a frontmatter field outside the spec makes packaging fail |
+| Version sync | `ci_version_sync.py` | version drift across plugin.json / pyproject.toml / CITATION.cff |
+| Repository consistency | `ci_consistency_check.py` | README badges, skill listing and REGISTRY disagreeing with the disk |
+| Evaluation coverage | `ci_check_evals.py` | a skill with no eval file, or with no near-miss negative |
 
-### 复现
+### Reproducing
 
 ```bash
 python scripts/validate_skills.py --strict
@@ -179,17 +198,18 @@ python scripts/ci_check_evals.py --require-all
 
 ---
 
-## 4. 无依赖降级（Graceful degradation）
+## 4. Graceful degradation
 
-### 结论
+### Conclusion
 
-在屏蔽 numpy / pandas / scipy / matplotlib / seaborn 的子进程中，
-**全部 17 个技能的入口脚本仍能响应 `--help`**。
+In a subprocess where numpy / pandas / scipy / matplotlib / seaborn are all blocked, **every
+skill's entry script still responds to `--help`**.
 
-这直接支撑了仓库"能力不依赖依赖"的设计主张：没有科学计算栈的环境里，
-技能依然可用，只是精度或速度受限。
+This is what makes the repository's "capability does not depend on dependencies" claim
+concrete: in an environment without a scientific stack the skills remain usable, just with
+reduced precision or speed.
 
-### 复现
+### Reproducing
 
 ```bash
 python scripts/ci_smoke_no_deps.py
@@ -197,21 +217,25 @@ python scripts/ci_smoke_no_deps.py
 
 ---
 
-## 5. 尚未覆盖的方面
+## 5. What is NOT measured
 
-诚实列出本文件**没有**测量的部分：
+Stated plainly, because a benchmark that only lists wins is marketing:
 
-- **代理端到端任务成功率**。上述评测是"用例设计层面"的覆盖，还需要在真实
-  agent 里跑 with-skill / without-skill 配对，才能得到任务通过率的差值
-  （Skill Lift）。这需要模型调用成本，已列入路线图。
-- **与 BixBench 等外部基准的对齐**。本仓库的夹具是自己构造的，
-  不等同于公共基准的难度分布。
-- **大样本性能**。当前夹具规模小（100 基因 / 600 细胞），
-  足以验证统计一致性，不足以反映大数据的运行时表现。
+- **End-to-end agent task success.** Section 2 is coverage at the level of case *design*. A
+  paired with-skill / without-skill run in a real agent is required to obtain the pass-rate
+  difference (Skill Lift). That needs a model budget, and **no Skill Lift number has been
+  published for this repository.** A harness for measuring it is being added
+  (`scripts/eval_skill_lift.py`, documented in `docs/skill-lift.md`); until it has been run
+  end to end, treat its existence as unverified and its output as absent. See
+  [GROWTH.md](https://github.com/ssinder/bioinformatics-agent-skills/blob/main/GROWTH.md) §7 for the verification status of everything this branch adds.
+- **Alignment with external benchmarks such as BixBench.** The fixtures here are
+  self-constructed and do not match a public benchmark's difficulty distribution.
+- **Performance at realistic scale.** The fixtures are small (100 genes / 600 cells) — enough
+  to verify statistical agreement, not enough to characterise runtime on real data.
 
 ---
 
-## 6. 引用方式
+## 6. Citation
 
-引用本仓库时，请同时引用 [CITATION.cff](CITATION.cff) 中的软件条目。
-具体技能的方法学依据见各技能的 `references/methodology.md`。
+When citing this repository, also cite the software entry in [CITATION.cff](CITATION.cff).
+The methodological basis of each individual skill is in its `references/methodology.md`.

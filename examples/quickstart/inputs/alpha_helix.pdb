@@ -1,0 +1,63 @@
+HEADER    IDEAL ALPHA HELIX
+TITLE     SYNTHETIC IDEAL ALPHA HELIX FOR THE QUICKSTART DEMO
+REMARK 900 THIS IS A SYNTHETIC STRUCTURE, NOT AN EXPERIMENTAL COORDINATE FILE.
+REMARK 900 BACKBONE BUILT FROM IDEAL INTERNAL COORDINATES:
+REMARK 900     PHI=-57.0  PSI=-47.0  OMEGA=180.0  (TEXTBOOK ALPHA HELIX)
+REMARK 900 SIDE CHAINS USE THE SAME IDEAL RESIDUE TEMPLATES AS THE REPO FIXTURES.
+REMARK 900 REGENERATE WITH: python examples/quickstart/tools/make_demo_inputs.py
+ATOM      1 N    ALA A   1      -0.000   0.000  -0.000  1.00 20.00           N
+ATOM      2 CA   ALA A   1       1.458   0.000  -0.000  1.00 20.00           C
+ATOM      3 C    ALA A   1       2.009   1.420   0.000  1.00 20.00           C
+ATOM      4 O    ALA A   1       2.909   1.747   0.773  1.00 20.00           O
+ATOM      5 CB   ALA A   1       2.009  -0.518   1.426  1.00 20.00           C
+TER
+ATOM      6 N    LEU A   2       1.463   2.261  -0.872  1.00 20.00           N
+ATOM      7 CA   LEU A   2       1.899   3.649  -0.974  1.00 20.00           C
+ATOM      8 C    LEU A   2       1.768   4.368   0.364  1.00 20.00           C
+ATOM      9 O    LEU A   2       2.689   5.057   0.802  1.00 20.00           O
+ATOM     10 CB   LEU A   2       3.500   3.710  -1.174  1.00 20.00           C
+ATOM     11 CG   LEU A   2       4.144   5.061  -1.043  1.00 20.00           C
+ATOM     12 CD1  LEU A   2       5.365   4.661  -1.707  1.00 20.00           C
+ATOM     13 CD2  LEU A   2       4.686   6.027  -0.426  1.00 20.00           C
+TER
+ATOM     14 N    ALA A   3       0.617   4.203   1.008  1.00 20.00           N
+ATOM     15 CA   ALA A   3       0.364   4.836   2.297  1.00 20.00           C
+ATOM     16 C    ALA A   3       1.421   4.442   3.323  1.00 20.00           C
+ATOM     17 O    ALA A   3       1.961   5.292   4.030  1.00 20.00           O
+ATOM     18 CB   ALA A   3       0.644   6.423   2.197  1.00 20.00           C
+TER
+ATOM     19 N    GLU A   4       1.711   3.147   3.398  1.00 20.00           N
+ATOM     20 CA   GLU A   4       2.704   2.637   4.337  1.00 20.00           C
+ATOM     21 C    GLU A   4       4.057   3.307   4.126  1.00 20.00           C
+ATOM     22 O    GLU A   4       4.700   3.743   5.081  1.00 20.00           O
+ATOM     23 CB   GLU A   4       2.364   3.149   5.830  1.00 20.00           C
+ATOM     24 CG   GLU A   4       3.420   2.928   6.874  1.00 20.00           C
+ATOM     25 CD   GLU A   4       4.559   3.997   6.871  1.00 20.00           C
+ATOM     26 OE1  GLU A   4       5.046   5.376   6.583  1.00 20.00           O
+ATOM     27 OE2  GLU A   4       5.043   3.904   8.098  1.00 20.00           O
+TER
+ATOM     28 N    ALA A   5       4.484   3.386   2.870  1.00 20.00           N
+ATOM     29 CA   ALA A   5       5.761   4.002   2.531  1.00 20.00           C
+ATOM     30 C    ALA A   5       5.830   5.440   3.035  1.00 20.00           C
+ATOM     31 O    ALA A   5       6.821   5.849   3.640  1.00 20.00           O
+ATOM     32 CB   ALA A   5       6.943   3.338   3.407  1.00 20.00           C
+TER
+ATOM     33 N    ALA A   6       4.771   6.202   2.781  1.00 20.00           N
+ATOM     34 CA   ALA A   6       4.710   7.595   3.208  1.00 20.00           C
+ATOM     35 C    ALA A   6       4.900   7.719   4.716  1.00 20.00           C
+ATOM     36 O    ALA A   6       5.675   8.551   5.187  1.00 20.00           O
+ATOM     37 CB   ALA A   6       6.017   8.388   2.691  1.00 20.00           C
+TER
+ATOM     38 N    ALA A   7       4.188   6.885   5.467  1.00 20.00           N
+ATOM     39 CA   ALA A   7       4.277   6.899   6.922  1.00 20.00           C
+ATOM     40 C    ALA A   7       5.712   6.682   7.389  1.00 20.00           C
+ATOM     41 O    ALA A   7       6.210   7.404   8.254  1.00 20.00           O
+ATOM     42 CB   ALA A   7       4.021   8.394   7.475  1.00 20.00           C
+TER
+ATOM     43 N    ALA A   8       6.372   5.684   6.812  1.00 20.00           N
+ATOM     44 CA   ALA A   8       7.751   5.370   7.167  1.00 20.00           C
+ATOM     45 C    ALA A   8       8.660   6.578   6.968  1.00 20.00           C
+ATOM     46 O    ALA A   8       9.464   6.913   7.839  1.00 20.00           O
+ATOM     47 CB   ALA A   8       7.878   5.180   8.765  1.00 20.00           C
+TER
+END

@@ -53,8 +53,8 @@ See [Getting Started]({{ '/getting-started.html' | relative_url }}) for the full
 | **Graceful degradation** | `--help` is a metadata query: it never crashes because numpy / pandas are missing. You are prompted to install a dependency only when a feature actually needs it |
 | **Zero heavy dependencies** | The core install needs only `requests` + `pyyaml`; everything else comes in through optional extras |
 | **Cross-version compatible** | CI covers Python 3.9 / 3.11 / 3.13 |
-| **Tested** | 900 unit tests covering skill CLIs, validators, and scientific algorithms |
-| **Quality guaranteed** | 7 CI pipelines: spec validation, syntax & lint, unit tests, dependency & credential security scans, PR skill scans, docs site deployment, and release |
+| **Tested** | 1,005 unit tests covering skill CLIs, validators, and scientific algorithms |
+| **Quality guaranteed** | 8 CI pipelines: spec validation, syntax & lint, unit tests, dependency & credential security scans, PR skill scans, container image build, docs site deployment, and release |
 
 ## Skills overview
 

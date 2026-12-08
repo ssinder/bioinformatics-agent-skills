@@ -20,6 +20,23 @@ SCRIPT = REPO_ROOT / "scripts" / "ci_version_sync.py"
 
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
 
+def _skill_count() -> int:
+    """磁盘上的技能数。
+
+    刻意**不**把数量写死在测试里：写死的断言在新增技能时必然失败，而失败
+    原因与被测行为毫无关系——它只是提醒"有人加了技能"，却会掩盖真正的
+    回归。从磁盘推导之后，测试继续验证它真正关心的事：wheel 里的技能、
+    评测文件与仓库里的技能一一对应。
+    """
+    skills_dir = REPO_ROOT / "skills"
+    return len(
+        [
+            d
+            for d in skills_dir.iterdir()
+            if d.is_dir() and (d / "SKILL.md").is_file()
+        ]
+    )
+
 # tomllib 是 Python 3.11+ 才有的标准库；3.9 / 3.10 用 tomli。
 # 本仓库声明支持 3.9，因此测试也必须能在 3.9 上跑。
 try:
@@ -53,7 +70,7 @@ class TestCurrentState:
     def test_all_skills_have_valid_versions(self) -> None:
         """每个技能的 metadata.version 都应合法。"""
         proc = _run()
-        assert "17 个技能版本格式合法" in proc.stdout
+        assert f"{_skill_count()} 个技能版本格式合法" in proc.stdout
 
 
 class TestConsistencyAcrossFiles:

@@ -126,6 +126,7 @@ def bootstrap_cli(
     skill: str,
     main_func: Callable[[argparse.Namespace], Any],
     version: str = "1.0.0",
+    parser: Optional[argparse.ArgumentParser] = None,
 ):
     """在 ``__main__`` 中使用的标准入口。
 
@@ -133,6 +134,30 @@ def bootstrap_cli(
 
         if __name__ == "__main__":
             sys.exit(bootstrap_cli("描述", "skill-name", main))
+
+    需要业务参数（``--input`` / ``--output`` 等）时，**必须自己建好解析器再传进来**::
+
+        def _build_parser() -> argparse.ArgumentParser:
+            p = cli_parser(prog="skill-name", description="描述", skill="skill-name")
+            p.add_argument("--input", required=True)
+            p.add_argument("--output")
+            return p
+
+
+        if __name__ == "__main__":
+            sys.exit(bootstrap_cli("描述", "skill-name", main, parser=_build_parser()))
+
+    Args:
+        description: 命令描述。
+        skill: 技能名。
+        main_func: 接收 ``argparse.Namespace`` 的主函数。
+        version: 版本号。
+        parser: 预构建的解析器。为 None 时只创建带公共参数的解析器——
+            也就是说，**不传它就无法携带业务参数**。
+
+    早先没有这个参数，而文档又规定入口必须用 ``bootstrap_cli``，于是技能只能
+    在调用期间临时替换共享模块里的 ``cli_parser`` 来注入业务参数。那是全局状态
+    变更：脆弱、不可并发、异常时还可能忘记还原。现在传解析器即可。
     """
-    parser = cli_parser(prog=skill, description=description, skill=skill)
+    parser = parser or cli_parser(prog=skill, description=description, skill=skill)
     return run_cli(main_func, parser=parser, skill=skill, version=version)

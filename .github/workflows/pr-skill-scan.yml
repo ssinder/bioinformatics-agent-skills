@@ -12,6 +12,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # 需要完整的提交历史才能比较 PR 的 base 与 head。
+          # 浅克隆（fetch-depth: 1）下 git diff <base> <head> 会静默返回空列表，
+          # 于是这个扫描会变成「什么都没扫却显示通过」。
+          fetch-depth: 0
 
       - uses: actions/setup-python@v5
         with:
@@ -25,27 +30,53 @@ jobs:
         run: |
           BASE=${{ github.event.pull_request.base.sha }}
           HEAD=${{ github.event.pull_request.head.sha }}
-          git fetch --no-tags --depth=1 origin "$BASE" || true
-          CHANGED=$(git diff --name-only "$BASE" "$HEAD" 2>/dev/null \
+          ALL_CHANGED=$(git diff --name-only "$BASE" "$HEAD" || true)
+          CHANGED=$(printf '%s\n' "$ALL_CHANGED" \
             | grep -E '^skills/[^/]+/' \
             | cut -d/ -f2 \
             | sort -u || true)
-          echo "skills<<EOF" >> "$GITHUB_OUTPUT"
-          echo "$CHANGED" >> "$GITHUB_OUTPUT"
-          echo "Changed skills: ${CHANGED:-none}"
+
+          # 技能名不含空格，因此用单行 output 即可。
+          #
+          # 早先这里写的是多行 heredoc（echo "skills<<EOF"），却从未写出结束的
+          # EOF 行，GitHub 于是报 "Matching delimiter not found EOF"，这个 step
+          # **必然失败**——每一次触及 skills/ 的 PR 都会红。
+          echo "skills=$CHANGED" >> "$GITHUB_OUTPUT"
+
+          if [ -z "$CHANGED" ]; then
+            # 确实有 skills/ 下的文件变了，却一个技能都提取不出来，说明检测逻辑
+            # 坏了。静默通过的扫描比没有扫描更危险，所以这里显式失败。
+            if printf '%s\n' "$ALL_CHANGED" | grep -qE '^skills/'; then
+              echo "::error::Files under skills/ changed but no skill could be extracted - the detection is broken"
+              exit 1
+            fi
+            echo "No changed skills detected."
+            exit 0
+          fi
+          echo "Changed skills: $CHANGED"
 
       - name: Validate changed skills
         if: steps.changed.outputs.skills != ''
+        env:
+          CHANGED_SKILLS: ${{ steps.changed.outputs.skills }}
         run: |
-          set -e
-          echo "${{ steps.changed.outputs.skills }}" | tr ' ' '\n' | while read -r skill; do
-            [ -z "$skill" ] && continue
+          set -uo pipefail
+          failed=0
+          for skill in $CHANGED_SKILLS; do
             echo "Validating $skill"
-            python scripts/validate_skills.py --skill "$skill"
+            if ! python scripts/validate_skills.py --skill "$skill"; then
+              failed=1
+            fi
           done
+          if [ "$failed" -ne 0 ]; then
+            echo "::error::At least one changed skill failed validation"
+          fi
+          exit "$failed"
 
       - name: Report skill impact summary
         if: always()
+        env:
+          CHANGED_SKILLS: ${{ steps.changed.outputs.skills }}
         run: |
           {
             echo "### Skill Scan Report"
@@ -53,11 +84,10 @@ jobs:
             echo "| Skill | Status |"
             echo "|---|---|"
           } >> "$GITHUB_STEP_SUMMARY"
-          echo "${{ steps.changed.outputs.skills }}" | tr ' ' '\n' | while read -r skill; do
-            [ -z "$skill" ] && continue
+          for skill in $CHANGED_SKILLS; do
             if python scripts/validate_skills.py --skill "$skill" > /dev/null 2>&1; then
-              echo "| \`$skill\` | pass |" >> "$GITHUB_STEP_SUMMARY"
+              echo "| $skill | pass |" >> "$GITHUB_STEP_SUMMARY"
             else
-              echo "| \`$skill\` | fail |" >> "$GITHUB_STEP_SUMMARY"
+              echo "| $skill | fail |" >> "$GITHUB_STEP_SUMMARY"
             fi
           done

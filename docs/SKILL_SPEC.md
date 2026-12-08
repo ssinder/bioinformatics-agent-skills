@@ -61,7 +61,7 @@ The body MUST contain the following sections (as `##` level-2 headings):
 
 3. **Never use bare `print()`**: use `logger = get_logger("bioagent.<skill-name>")` and emit output with `logger.info(...)`
 
-4. **Unified CLI**: use `bioagent_core.cli.bootstrap_cli(description, skill_name, main)` as the entry point; `main(args)` returns the exit code. It MUST expose business parameters such as `--input` and `--output`.
+4. **Unified CLI**: use `bioagent_core.cli.bootstrap_cli(description, skill_name, main, parser=_build_parser())` as the entry point; `main(args)` returns the exit code. It MUST expose business parameters such as `--input` and `--output`, which means the skill MUST build its own parser with `cli_parser()`, add its arguments, and pass it in — `bootstrap_cli` without `parser=` creates a parser carrying the shared options only. (Two other forms already exist in the shipped skills and are equally acceptable: `cli_parser()` + `run_cli(main, parser=..., skill=..., version=...)`, used by 10 skills; and plain `argparse.ArgumentParser` + a local `main(argv)`, used by 7. Do not rewrite existing skills just to unify the entry point.)
 
 5. **File header**: every script MUST carry a shebang + encoding declaration + module docstring (including a usage example)
 

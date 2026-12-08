@@ -37,7 +37,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from typing import Optional
 
 from scalgorithms import compute_qc_metrics, filter_cells_genes  # noqa: E402
-from scdata import gene_is_hb, gene_is_mitochondrial, read_matrix, summarize_sparsity  # noqa: E402  # noqa: E402
+from scdata import (  # noqa: E402  # noqa: E402
+    gene_is_hb,
+    gene_is_mitochondrial,
+    read_matrix,
+    summarize_sparsity,
+)
 
 LOGGER = get_logger("bioagent.single-cell-rnaseq")
 

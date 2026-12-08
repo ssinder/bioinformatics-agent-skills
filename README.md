@@ -60,6 +60,19 @@ check whether your results are right.
 
 ## Quick start
 
+### First, see it work — no install, under a minute
+
+```bash
+git clone https://github.com/ssinder/bioinformatics-agent-skills.git
+cd bioinformatics-agent-skills
+bash examples/quickstart/run.sh
+```
+
+Two real analyses on tiny synthetic structures — secondary-structure assignment on an ideal
+alpha helix, and inter-chain contact classification on a two-chain complex — with every
+scientific value checked against committed expected results. Standard library only: no
+`pip install`, no network, no scientific stack. See [`examples/README.md`](examples/README.md).
+
 ### Option 1 — install with the skills CLI (recommended)
 
 ```bash
@@ -132,6 +145,18 @@ python skills/scientific-figures/scripts/make_figures.py roc \
 python skills/literature-search/scripts/search_literature.py \
     --topic "antimicrobial peptide delivery" --source pubmed --max-results 50
 ```
+
+### Option 5 — run in a container
+
+```bash
+docker build -t bioinfoagent-skills .
+docker run --rm bioinfoagent-skills                      # lists every skill
+docker run --rm -v "$PWD":/work -w /work bioinfoagent-skills \
+    python skills/protein-structure/scripts/analyze_structure.py --help
+```
+
+The image installs the optional scientific stack, so it suits the workflows that need
+scanpy / MDAnalysis and the cases where you would rather not touch your own Python.
 
 ---
 
@@ -230,9 +255,10 @@ bioinformatics-agent-skills/
 ├── scripts/
 │   ├── validate_skills.py     # skill spec validator (CI core)
 │   └── init_skill.py          # skill scaffolding generator
+├── examples/                  # 5-minute first run: stdlib only, verified outputs
 ├── tests/                     # unit tests and validator self-tests
 ├── docs/                      # usage guides and skill catalogue
-└── .github/workflows/         # 7 CI pipelines
+└── .github/workflows/         # 8 CI pipelines
 ```
 
 ---
@@ -263,6 +289,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) before adding a new skill.
 | `security-scan` | Dependency vulnerability audit + hardcoded credential scan |
 | `pr-skill-scan` | Targeted validation and reporting for skills changed in a PR |
 | `pages` | Builds and deploys the documentation site |
+| `docker` | Builds the container image and smoke-tests every skill entry point inside it |
 | `release` | Automated release packaging |
 
 ---
@@ -276,6 +303,7 @@ The correctness claims in this repository are measured, not asserted.
 | Built-in Python statistics vs Bioconductor DESeq2 | Paired run on the same fixture; Spearman ρ on log2FC ranking, Jaccard on significant genes, direction agreement | [`tests/test_backend_agreement.py`](tests/test_backend_agreement.py) |
 | Built-in single-cell pipeline vs scanpy | Paired run plus comparison against 600 hand-labelled truth clusters (ARI) | [`tests/test_scrna_backend_agreement.py`](tests/test_scrna_backend_agreement.py) |
 | Agent routing | 87 evaluation cases across all 17 skills, each with at least one near-miss negative case | [`skills/*/evals/evals.json`](skills/) |
+| Skill Lift (agent end-to-end) | **Harness only — no numbers published yet.** Measures routing accuracy and the paired with-skill / without-skill pass-rate difference; needs a model budget to produce results | [`scripts/eval_skill_lift.py`](scripts/eval_skill_lift.py), [`docs/skill-lift.md`](docs/skill-lift.md) |
 | Spec conformance | Agent Skills spec validation plus cross-harness load checks | [`scripts/validate_skills.py`](scripts/validate_skills.py) |
 
 Full numbers, thresholds and how to reproduce them are in

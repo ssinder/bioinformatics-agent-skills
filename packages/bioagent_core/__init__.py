@@ -4,10 +4,10 @@
 所有技能脚本都应通过本模块获取路径与日志，禁止在脚本内硬编码绝对路径。
 
 Usage:
-    from bioagent_core import get_logger, resolve_path, http_session, cli_parser
+    from bioagent_core import get_logger, resolve_path, http_session, cli_parser, bootstrap_cli
 """
 
-from .cli import SkillError, cli_parser, run_cli
+from .cli import SkillError, bootstrap_cli, cli_parser, run_cli
 from .config import (
     ProjectConfig,
     ensure_dir,
@@ -47,6 +47,7 @@ __all__ = [
     "post_json",
     "cli_parser",
     "run_cli",
+    "bootstrap_cli",
     "SkillError",
     "read_fasta",
     "write_fasta",
