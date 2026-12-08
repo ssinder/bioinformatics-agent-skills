@@ -18,7 +18,7 @@ jobs:
           # 于是这个扫描会变成「什么都没扫却显示通过」。
           fetch-depth: 0
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
 
