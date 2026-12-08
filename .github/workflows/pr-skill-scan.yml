@@ -44,17 +44,16 @@ jobs:
           echo "skills=$CHANGED" >> "$GITHUB_OUTPUT"
 
           if [ -z "$CHANGED" ]; then
+            # 确实有 skills/ 下的文件变了，却一个技能都提取不出来，说明检测逻辑
+            # 坏了。静默通过的扫描比没有扫描更危险，所以这里显式失败。
+            if printf '%s\n' "$ALL_CHANGED" | grep -qE '^skills/'; then
+              echo "::error::Files under skills/ changed but no skill could be extracted - the detection is broken"
+              exit 1
+            fi
             echo "No changed skills detected."
             exit 0
           fi
           echo "Changed skills: $CHANGED"
-
-          # 自检：确实有 skills/ 下的文件变了，却一个技能都没提取出来，说明检测
-          # 逻辑坏了。静默通过的扫描比没有扫描更危险，所以这里显式失败。
-          if printf '%s\n' "$ALL_CHANGED" | grep -qE '^skills/'; then
-            echo "::error::Files under skills/ changed but no skill could be extracted - the detection is broken"
-            exit 1
-          fi
 
       - name: Validate changed skills
         if: steps.changed.outputs.skills != ''
